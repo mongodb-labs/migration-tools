@@ -1,4 +1,4 @@
-package legacytools
+package mongotools
 
 import (
 	"github.com/samber/lo"
@@ -7,6 +7,7 @@ import (
 
 var dbWireVersion = map[string]int32{
 	"4.0": 7,
+	"4.2": 8,
 }
 
 // SetDriverCompatibility alters the driver’s global state so that it will
