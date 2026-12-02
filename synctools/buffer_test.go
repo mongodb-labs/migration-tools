@@ -1,6 +1,7 @@
 package synctools
 
 import (
+	"io"
 	"sync"
 	"testing"
 
@@ -16,17 +17,23 @@ func TestBufferTestSuite(t *testing.T) {
 	suite.Run(t, &bufferTestSuite{})
 }
 
-func (s *bufferTestSuite) write(b *Buffer, data string) {
-	_, err := b.Write([]byte(data))
-	s.Require().NoError(err)
-}
-
 func (s *bufferTestSuite) TestWriteAndBytes() {
 	var b Buffer
 	n, err := b.Write([]byte("hello"))
 	s.Require().NoError(err)
 	s.Assert().Equal(5, n)
 	s.Assert().Equal([]byte("hello"), b.Bytes())
+}
+
+func (s *bufferTestSuite) TestWriteAndRead() {
+	var b Buffer
+	n, err := b.Write([]byte("hello"))
+	s.Require().NoError(err)
+
+	bytes, err := io.ReadAll(&b)
+	s.Require().NoError(err)
+	s.Assert().Equal(5, n)
+	s.Assert().Equal([]byte("hello"), bytes)
 }
 
 func (s *bufferTestSuite) TestMultipleWritesAccumulate() {
@@ -89,4 +96,9 @@ func (s *bufferTestSuite) TestConcurrentBytesReads() {
 		})
 	}
 	wg.Wait()
+}
+
+func (s *bufferTestSuite) write(b *Buffer, data string) {
+	_, err := b.Write([]byte(data))
+	s.Require().NoError(err)
 }
