@@ -13,7 +13,7 @@ func ObjectIDMidpoint(a, b bson.ObjectID) bson.ObjectID {
 	dist := objectIDDistance(a, b)
 
 	if dist.Sign() < 0 {
-		a, b = b, a
+		a = b
 
 		dist.Abs(dist)
 	}
