@@ -26,29 +26,26 @@ func TestObjectIDMidpoint(t *testing.T) {
 		lower string
 		upper string
 		want  string
-		ok    bool
 	}{
-		{name: "full range", lower: zero, upper: maxID, want: "7fffffffffffffffffffffff", ok: true},
-		{name: "0 to 4", lower: zero, upper: four, want: two, ok: true},
-		{name: "0 to 2", lower: zero, upper: two, want: one, ok: true},
+		{name: "full range", lower: zero, upper: maxID, want: "7fffffffffffffffffffffff"},
+		{name: "0 to 4", lower: zero, upper: four, want: two},
+		{name: "0 to 2", lower: zero, upper: two, want: one},
 		{
 			name:  "carry across bytes",
 			lower: "0000000000000000000000ff",
 			upper: "000000000000000000000101",
 			want:  "000000000000000000000100",
-			ok:    true,
 		},
 		{
 			name:  "high bytes",
 			lower: "010000000000000000000000",
 			upper: "030000000000000000000000",
 			want:  "020000000000000000000000",
-			ok:    true,
 		},
-		{name: "adjacent", lower: zero, upper: one, want: zero, ok: true},
-		{name: "adjacent at max", lower: maxIDMinusOne, upper: maxID, want: maxIDMinusOne, ok: true},
-		{name: "equal bounds", lower: zero, upper: zero, want: zero, ok: true},
-		{name: "reversed bounds", lower: four, upper: zero, ok: false},
+		{name: "adjacent", lower: zero, upper: one, want: zero},
+		{name: "adjacent at max", lower: maxIDMinusOne, upper: maxID, want: maxIDMinusOne},
+		{name: "equal bounds", lower: zero, upper: zero, want: zero},
+		{name: "reversed bounds", lower: four, upper: zero, want: two},
 	}
 
 	for _, tc := range testCases {
@@ -57,20 +54,6 @@ func TestObjectIDMidpoint(t *testing.T) {
 			require.NoError(t, err)
 			upper, err := bson.ObjectIDFromHex(tc.upper)
 			require.NoError(t, err)
-
-			if !tc.ok {
-				assert.Panics(
-					t,
-					func() {
-						ObjectIDMidpoint(lower, upper)
-					},
-					"should not find a midpoint between %v and %v",
-					tc.lower,
-					tc.upper,
-				)
-
-				return
-			}
 
 			want, err := bson.ObjectIDFromHex(tc.want)
 			require.NoError(t, err)

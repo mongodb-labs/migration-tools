@@ -9,19 +9,18 @@ import (
 
 // ObjectIDMidpoint returns the ObjectID halfway between low and high (rounded
 // down). low must not exceed high.
-func ObjectIDMidpoint(low, high bson.ObjectID) bson.ObjectID {
-	dist := objectIDDistance(low, high)
+func ObjectIDMidpoint(a, b bson.ObjectID) bson.ObjectID {
+	dist := objectIDDistance(a, b)
 
-	lo.Assertf(
-		dist.Sign() >= 0,
-		"objectIDMidpoint: lo (%v) must not exceed hi (%v)",
-		low,
-		high,
-	)
+	if dist.Sign() < 0 {
+		a, b = b, a
+
+		dist.Abs(dist)
+	}
 
 	dist.Rsh(dist, 1)
 
-	return bigToObjectID(dist.Add(dist, objectIDToBig(low)))
+	return bigToObjectID(dist.Add(dist, objectIDToBig(a)))
 }
 
 // objectIDToBig interprets an ObjectID as a 96-bit big-endian unsigned
