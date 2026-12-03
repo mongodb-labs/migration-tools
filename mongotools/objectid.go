@@ -7,8 +7,8 @@ import (
 	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
-// ObjectIDMidpoint returns the ObjectID halfway between low and high (rounded
-// down). low must not exceed high.
+// ObjectIDMidpoint returns the ObjectID halfway between a and b (rounded down).
+// a & b can be in either order.
 func ObjectIDMidpoint(a, b bson.ObjectID) bson.ObjectID {
 	dist := objectIDDistance(a, b)
 
