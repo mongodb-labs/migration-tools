@@ -8,9 +8,8 @@ import (
 	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
-// TestObjectIDMidpoint verifies that ObjectIDMidpoint returns the arithmetic midpoint
-// of two ObjectIDs and reports that no midpoint exists when the bounds are equal,
-// reversed, or adjacent.
+// TestObjectIDMidpoint verifies the rounded-down arithmetic midpoint, including
+// endpoint results for equal or adjacent bounds and support for reversed bounds.
 func TestObjectIDMidpoint(t *testing.T) {
 	const (
 		zero          = "000000000000000000000000"
