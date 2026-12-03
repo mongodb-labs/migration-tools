@@ -47,6 +47,6 @@ func bigToObjectID(n *big.Int) bson.ObjectID {
 
 // objectIDDistance returns hi − lo as an integer. It is negative if
 // hi < lo.
-func objectIDDistance(lo, hi bson.ObjectID) *big.Int {
-	return new(big.Int).Sub(objectIDToBig(hi), objectIDToBig(lo))
+func objectIDDistance(low, high bson.ObjectID) *big.Int {
+	return new(big.Int).Sub(objectIDToBig(high), objectIDToBig(low))
 }
