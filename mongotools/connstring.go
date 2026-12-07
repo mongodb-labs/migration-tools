@@ -20,40 +20,36 @@ const (
 //
 // This mimics mongosh’s behavior. See:
 // https://github.com/mongodb-js/mongosh/blob/fea739edfa86edc2a60756d9a9d478f87d94ddda/packages/arg-parser/src/uri-generator.ts#L308
+//
+//nolint:cyclop
 func MaybeAddDirectConnection(in string) (bool, string, error) {
-	cs, err := connstring.Parse(in)
+	cs, err := connstring.ParseAndValidate(in)
+
 	if err != nil {
 		return false, "", fmt.Errorf("parsing connection string %#q: %w", in, err)
 	}
 
-	switch {
-	case len(cs.Hosts) != 1:
-	case cs.DirectConnectionSet:
-	case cs.LoadBalanced:
-	case cs.ReplicaSet != "":
-	default:
-		parsedURI, err := url.ParseRequestURI(in)
-		if err != nil {
-			return false, "", fmt.Errorf("parsing connection string as URL %#q: %w", in, err)
-		}
-
-		if parsedURI.Scheme != mdbSchema {
-			return false, "", fmt.Errorf("unsupported scheme %#q, need %#q", parsedURI.Scheme, mdbSchema)
-		}
-
-		query := parsedURI.Query()
-		query.Set("directConnection", "true")
-
-		parsedURI.RawQuery = query.Encode()
-
-		if parsedURI.Path == "" {
-			parsedURI.Path = "/"
-		}
-
-		return true, parsedURI.String(), nil
+	if len(cs.Hosts) == 0 {
+		return false, "", fmt.Errorf("connection string has no hosts?? (%#q)", in)
 	}
 
-	return false, in, nil
+	if len(cs.Hosts) > 1 || cs.ReplicaSet != "" || cs.DirectConnectionSet || cs.LoadBalancedSet {
+		return false, in, nil
+	}
+
+	if !strings.Contains(in, "?") {
+		if cs.Database == "" && !strings.HasSuffix(in, "/") {
+			in += "/"
+		}
+		in += "?"
+	}
+
+	_, query, _ := strings.Cut(in, "?")
+	if len(query) > 0 && !strings.HasSuffix(query, "&") {
+		in += "&"
+	}
+
+	return true, in + "directConnection=true", nil
 }
 
 // SetDirectHostInConnectionString alters the given connection string to be
@@ -68,6 +64,8 @@ func SetDirectHostInConnectionString(connstr, hostAndPort string) (string, error
 		return "", fmt.Errorf("parse connection string: %w", err)
 	}
 
+	// NB: This check has to precede MaybeAddDirectConnection, which would
+	// otherwise do a DNS SRV lookup for mongodb+srv connection strings.
 	if parsedURI.Scheme != mdbSchema {
 		return "", fmt.Errorf("unsupported scheme %#q, need %#q", parsedURI.Scheme, mdbSchema)
 	}
@@ -81,15 +79,25 @@ func SetDirectHostInConnectionString(connstr, hostAndPort string) (string, error
 	deleteCaseInsensitiveQueryParam(query, "replicaSet")
 	deleteCaseInsensitiveQueryParam(query, "directConnection")
 
-	query.Set("directConnection", "true")
-
 	parsedURI.RawQuery = query.Encode()
 
 	if parsedURI.Path == "" {
 		parsedURI.Path = "/"
 	}
 
-	return parsedURI.String(), nil
+	changed, connstr, err := MaybeAddDirectConnection(parsedURI.String())
+	if err != nil {
+		return "", fmt.Errorf("adding direct connection to %#q: %w", parsedURI.Host, err)
+	}
+
+	if !changed {
+		return "", fmt.Errorf(
+			"connection string %#q has options that preclude a direct connection",
+			parsedURI.Redacted(),
+		)
+	}
+
+	return connstr, nil
 }
 
 func deleteCaseInsensitiveQueryParam(query url.Values, key string) {

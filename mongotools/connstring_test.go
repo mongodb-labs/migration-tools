@@ -12,7 +12,7 @@ func TestMaybeAddDirectConnection(t *testing.T) {
 	cases := [][2]string{
 		{
 			"mongodb://johndoe:password@example.com/?authSource=admin&ssl=true",
-			"mongodb://johndoe:password@example.com/?authSource=admin&directConnection=true&ssl=true",
+			"mongodb://johndoe:password@example.com/?authSource=admin&ssl=true&directConnection=true",
 		},
 		{
 			"mongodb://foo:bar@ip-10-0-0-208.ec2.internal:27019/?authSource=admin",
@@ -97,7 +97,7 @@ func TestSetDirectHostInConnectionString(t *testing.T) {
 			name:     "database in path",
 			in:       "mongodb://h1,h2/mydb?replicaSet=rs0&w=majority",
 			host:     "newhost:27018",
-			expected: "mongodb://newhost:27018/mydb?directConnection=true&w=majority",
+			expected: "mongodb://newhost:27018/mydb?w=majority&directConnection=true",
 		},
 		{
 			name:     "database in path, replicaSet is the only option",
@@ -193,6 +193,17 @@ func TestSetDirectHostInConnectionString_Errors(t *testing.T) {
 		{name: "empty connection string", in: "", host: "newhost:27018"},
 		{name: "unparsable connection string", in: "not a uri", host: "newhost:27018"},
 		{name: "empty host", in: "mongodb://h1,h2/?replicaSet=rs0", host: ""},
+		{
+			// A load-balanced connection can’t also be direct.
+			name: "loadBalanced=true",
+			in:   "mongodb://h1/?loadBalanced=true",
+			host: "newhost:27018",
+		},
+		{
+			name: "loadBalanced=false",
+			in:   "mongodb://h1/?loadBalanced=false",
+			host: "newhost:27018",
+		},
 		{
 			// SRV URIs may not have a port, nor may they set directConnection.
 			name: "SRV connection string",
